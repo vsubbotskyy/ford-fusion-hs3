@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.11 — 2026-12-21
+
+### Fixed
+- **Tyre pressures above 2.55 bar (`0x1B5`)**: each wheel is a 16-bit big-endian value, bytes 0:1 FL,
+  2:3 FR, 4:5 RL, 6:7 RR, bar = raw * 0.01. Only the low byte was read, so a wheel at 2.56 bar or more
+  (`01 00` and up) decoded as 0.0x bar, failed the 0.5…5.0 gate and the last value below 2.56 bar stayed
+  in use. Seen on every warm drive and after inflating: capture 2026-09-10 has FR `00 F5` (2.45 bar) then
+  `01 01` (2.57 bar), and a month of telemetry froze FR at 2.55 bar and FL at its pre-inflation value
+  while the cluster showed the real pressure. `decode_tire_pressures` and
+  `decode_individual_tire_pressures`, Python `tpms_bar` and the DBC signals (now 16 bit) are fixed.
+
+### Deprecated / Retracted
+- **`decode_tpms_status`** is deprecated and returns `None`: bytes 0, 2, 4, 6 are the pressure high
+  bytes, not a sensor status (`1` meant "2.56 bar or more", not "no signal"). Python no longer emits
+  `tpms_status`.
+
 ## 0.4.10 — 2026-11-18
 
 ### Added

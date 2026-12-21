@@ -76,37 +76,39 @@ pub fn decode_steering_angle(data: &[u8]) -> Option<f32> {
     }
 }
 
-/// 0x1B5 Bytes 1, 3, 5, 7 (Tire Pressures in kPa / 100 = bar)
+/// 0x1B5 tyre pressure of one wheel from its 16-bit big-endian pair, in bar (raw * 0.01).
+/// `None` outside 0.5..5.0 bar (sensor not learnt or no reading).
+fn tire_bar(hi: u8, lo: u8) -> Option<f32> {
+    let p = f32::from(u16::from_be_bytes([hi, lo])) * 0.01;
+    if (0.5..5.0).contains(&p) { Some(p) } else { None }
+}
+
+/// 0x1B5 Bytes 0:1, 2:3, 4:5, 6:7: tyre pressures, 16-bit big-endian, bar = raw * 0.01.
+/// `None` unless all four are in 0.5..5.0 bar.
 /// Returns: [FL, FR, RL, RR]
 pub fn decode_tire_pressures(data: &[u8]) -> Option<[f32; 4]> {
-    if data.len() < 8 { return None; }
-    let fl = (data[1] as f32) * 0.01;
-    let fr = (data[3] as f32) * 0.01;
-    let rl = (data[5] as f32) * 0.01;
-    let rr = (data[7] as f32) * 0.01;
-    if (0.5..5.0).contains(&fl) && (0.5..5.0).contains(&fr) && (0.5..5.0).contains(&rl) && (0.5..5.0).contains(&rr) {
-        Some([fl, fr, rl, rr])
-    } else {
-        None
-    }
+    let [fl, fr, rl, rr] = decode_individual_tire_pressures(data)?;
+    Some([fl?, fr?, rl?, rr?])
 }
 
-/// 0x1B5 Bytes 0, 2, 4, 6 (TPMS Sensor Status: 0 = OK, 1 = uninitialized / searching / no signal)
-/// Returns: [FL, FR, RL, RR]
-pub fn decode_tpms_status(data: &[u8]) -> Option<[u8; 4]> {
-    if data.len() < 8 { return None; }
-    Some([data[0], data[2], data[4], data[6]])
+/// Deprecated: 0x1B5 bytes 0, 2, 4, 6 are not a sensor status. They are the high bytes of the
+/// 16-bit pressures (`01` = 2.56 bar and up), see `decode_individual_tire_pressures`. Returns `None`.
+#[deprecated(since = "0.4.11", note = "0x1B5 bytes 0, 2, 4, 6 are the pressure high bytes; use decode_individual_tire_pressures")]
+pub fn decode_tpms_status(_data: &[u8]) -> Option<[u8; 4]> {
+    None
 }
 
-/// 0x1B5 Bytes 1, 3, 5, 7: individual tire pressures in bar, with None for uninitialized (<0.5 or >5.0 bar)
+/// 0x1B5 Bytes 0:1, 2:3, 4:5, 6:7: tyre pressures per wheel, 16-bit big-endian, bar = raw * 0.01,
+/// `None` for a wheel outside 0.5..5.0 bar so one missing sensor does not drop the others.
 /// Returns: [FL, FR, RL, RR]
 pub fn decode_individual_tire_pressures(data: &[u8]) -> Option<[Option<f32>; 4]> {
     if data.len() < 8 { return None; }
-    let parse = |b: u8| {
-        let p = (b as f32) * 0.01;
-        if (0.5..5.0).contains(&p) { Some(p) } else { None }
-    };
-    Some([parse(data[1]), parse(data[3]), parse(data[5]), parse(data[7])])
+    Some([
+        tire_bar(data[0], data[1]),
+        tire_bar(data[2], data[3]),
+        tire_bar(data[4], data[5]),
+        tire_bar(data[6], data[7]),
+    ])
 }
 
 

@@ -177,10 +177,10 @@ BO_ 435 Msg_0x1B3: 8 BCM
  SG_ Door_Ajar_FL : 61|1@0+ (1,0) [0|1] "" Vector__XXX
 
 BO_ 437 Msg_0x1B5: 8 BCM
- SG_ Tire_Pressure_FL : 15|8@0+ (0.01,0) [0|2.55] "bar" Vector__XXX
- SG_ Tire_Pressure_FR : 31|8@0+ (0.01,0) [0|2.55] "bar" Vector__XXX
- SG_ Tire_Pressure_RL : 47|8@0+ (0.01,0) [0|2.55] "bar" Vector__XXX
- SG_ Tire_Pressure_RR : 63|8@0+ (0.01,0) [0|2.55] "bar" Vector__XXX
+ SG_ Tire_Pressure_FL : 7|16@0+ (0.01,0) [0|655.35] "bar" Vector__XXX
+ SG_ Tire_Pressure_FR : 23|16@0+ (0.01,0) [0|655.35] "bar" Vector__XXX
+ SG_ Tire_Pressure_RL : 39|16@0+ (0.01,0) [0|655.35] "bar" Vector__XXX
+ SG_ Tire_Pressure_RR : 55|16@0+ (0.01,0) [0|655.35] "bar" Vector__XXX
 
 BO_ 554 Msg_0x22A: 8 TCU
  SG_ TcuCmd_Active : 63|8@0+ (1,0) [0|1] "" Vector__XXX
