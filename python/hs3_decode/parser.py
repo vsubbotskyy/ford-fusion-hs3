@@ -434,8 +434,8 @@ def _decode_1b3(d: list[int], out: dict) -> None:
 
 def _decode_1b5(d: list[int], out: dict) -> None:
     if len(d) >= 8:
-        out["tpms_status"] = [d[i] for i in (0, 2, 4, 6)]
-        out["tpms_bar"] = [round(d[i] * 0.01, 2) for i in (1, 3, 5, 7)]
+        # 16-bit big-endian per wheel: bytes 0:1 FL, 2:3 FR, 4:5 RL, 6:7 RR.
+        out["tpms_bar"] = [round(((d[i] << 8) | d[i + 1]) * 0.01, 2) for i in (0, 2, 4, 6)]
 
 
 def _decode_22a(d: list[int], out: dict) -> None:

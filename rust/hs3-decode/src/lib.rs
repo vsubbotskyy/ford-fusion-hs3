@@ -495,7 +495,7 @@ mod tests {
 
     #[test]
     fn test_tire_pressures() {
-        // 0x1B5: B1=220 (2.20 bar), B3=225 (2.25), B5=218 (2.18), B7=230 (2.30)
+        // 0x1B5: B0:B1=220 (2.20 bar), B2:B3=225 (2.25), B4:B5=218 (2.18), B6:B7=230 (2.30)
         let data = [0x00, 220, 0x00, 225, 0x00, 218, 0x00, 230];
         let p = decode_tire_pressures(&data).unwrap();
         assert!((p[0] - 2.20).abs() < 0.01);
@@ -507,14 +507,24 @@ mod tests {
         // Short frame
         assert_eq!(decode_tire_pressures(&[0, 220, 0, 225, 0, 218, 0]), None);
 
-        // Status bytes & individual pressures: RR dropout (01 02)
-        let dropout = [0x00, 230, 0x00, 235, 0x00, 225, 0x01, 0x02];
-        assert_eq!(decode_tpms_status(&dropout), Some([0, 0, 0, 1]));
+        // Above 2.55 bar the high byte is set: FR 01 01 = 2.57 bar (capture 2026-09-10, FR 00 F5 -> 01 01)
+        let warm = [0x00, 0xE2, 0x01, 0x01, 0x00, 0xF5, 0x00, 0xEE];
+        let p = decode_tire_pressures(&warm).unwrap();
+        assert!((p[0] - 2.26).abs() < 0.001);
+        assert!((p[1] - 2.57).abs() < 0.001);
+        assert!((p[2] - 2.45).abs() < 0.001);
+        assert!((p[3] - 2.38).abs() < 0.001);
+        // 2.55 / 2.56 bar boundary
+        assert!((decode_tire_pressures(&[0x00, 0xFF, 0x01, 0x00, 0x00, 0xFF, 0x01, 0x00]).unwrap()[1] - 2.56).abs() < 0.001);
+
+        // Individual pressures: RR missing (00 00) does not drop the others
+        let dropout = [0x00, 230, 0x01, 0x04, 0x00, 225, 0x00, 0x00];
         let ind = decode_individual_tire_pressures(&dropout).unwrap();
-        assert!(ind[0].is_some());
-        assert!(ind[1].is_some());
+        assert!((ind[0].unwrap() - 2.30).abs() < 0.001);
+        assert!((ind[1].unwrap() - 2.60).abs() < 0.001);
         assert!(ind[2].is_some());
         assert_eq!(ind[3], None);
+        assert_eq!(decode_tire_pressures(&dropout), None);
     }
 
     #[test]

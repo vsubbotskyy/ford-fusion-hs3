@@ -43,10 +43,10 @@ These signals are decoded in `rust/hs3-decode` (pure `#![no_std]` functions), `p
 | **Coolant Temperature** | `0x104` (260) | 8 | ~1.5 kHz | Byte 2 | `raw - 60.0` °C | `57.0°C` $\rightarrow$ `86.0°C` | OBD Coolant PID ($r=0.9994$) |
 | ~~Fuel Tank Level %~~ (**not tank level**, 0.4.5) | `0x174` (372) | 8 | 2.4 Hz | Bytes 1–2 (16-bit BE) | `raw * 0.1`; reject `0` / `1000` | `100.0%` $\rightarrow$ `85.9%` | OBD Fuel Level ($r=0.9998$) |
 | **Steering Wheel Angle** | `0x175` (373) | 8 | ~1.7 kHz | Bytes 3–4 (16-bit BE) | `(raw - 8192.0) * 0.1` deg | `-900.0°` $\rightarrow$ `+900.0°` | SAS steering sensor |
-| **Tire Pressure FL** | `0x1B5` (437) | 8 | ~1.7 kHz | Byte 1 | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (FL) |
-| **Tire Pressure FR** | `0x1B5` (437) | 8 | ~1.7 kHz | Byte 3 | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (FR) |
-| **Tire Pressure RL** | `0x1B5` (437) | 8 | ~1.7 kHz | Byte 5 | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (RL) |
-| **Tire Pressure RR** | `0x1B5` (437) | 8 | ~1.7 kHz | Byte 7 | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (RR) |
+| **Tire Pressure FL** | `0x1B5` (437) | 8 | ~1.7 kHz | Bytes 0:1 (u16 BE) | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (FL) |
+| **Tire Pressure FR** | `0x1B5` (437) | 8 | ~1.7 kHz | Bytes 2:3 (u16 BE) | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (FR) |
+| **Tire Pressure RL** | `0x1B5` (437) | 8 | ~1.7 kHz | Bytes 4:5 (u16 BE) | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (RL) |
+| **Tire Pressure RR** | `0x1B5` (437) | 8 | ~1.7 kHz | Bytes 6:7 (u16 BE) | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (RR) |
 | **Door Locks State** | `0x1B3` (435) | 8 | 10 Hz | Byte 0, Bit 2 | `(b0 & 0x04) == 0` | `true` (Locked), `false` (Unlocked) | BCM Door Lock contact (command verdict) |
 | **Vehicle In Motion** | `0x1B3` (435) | 8 | 10 Hz | Byte 0, Bit 6 | `(b0 & 0x40) != 0` | `true`, `false` | Motion lockout flag |
 | **Headlights On** | `0x1B3` (435) | 8 | 10 Hz | Byte 1, Bit 3 | `(b1 & 0x08) != 0` | `true`, `false` | Exterior lighting |

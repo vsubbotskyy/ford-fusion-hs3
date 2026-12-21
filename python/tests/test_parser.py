@@ -196,6 +196,10 @@ class TestHs3Parser(unittest.TestCase):
         # 0x1B5: TPMS
         dec = parse_frame(0x1B5, [0, 230, 0, 235, 0, 240, 0, 245])
         self.assertEqual(dec.get("tpms_bar"), [2.3, 2.35, 2.4, 2.45])
+        self.assertNotIn("tpms_status", dec)
+        # Above 2.55 bar the high byte is set (FR 01 01 = 2.57 bar)
+        dec = parse_frame(0x1B5, [0x00, 0xE2, 0x01, 0x01, 0x00, 0xF5, 0x00, 0xEE])
+        self.assertEqual(dec.get("tpms_bar"), [2.26, 2.57, 2.45, 2.38])
 
         # TCU and NM frames
         self.assertTrue(parse_frame(0x22A, [0, 0, 0, 0, 0, 0, 0, 1]).get("tcu_active"))
