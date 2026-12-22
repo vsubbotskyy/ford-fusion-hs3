@@ -83,7 +83,8 @@ fn tire_bar(hi: u8, lo: u8) -> Option<f32> {
     if (0.5..5.0).contains(&p) { Some(p) } else { None }
 }
 
-/// 0x1B5 Bytes 0:1, 2:3, 4:5, 6:7: tyre pressures, 16-bit big-endian, bar = raw * 0.01.
+/// 0x1B5 tyre pressures, 16-bit big-endian, bar = raw * 0.01. On the bus the wheels go round the
+/// car: bytes 0:1 FL, 2:3 FR, 4:5 RR, 6:7 RL.
 /// `None` unless all four are in 0.5..5.0 bar.
 /// Returns: [FL, FR, RL, RR]
 pub fn decode_tire_pressures(data: &[u8]) -> Option<[f32; 4]> {
@@ -98,7 +99,8 @@ pub fn decode_tpms_status(_data: &[u8]) -> Option<[u8; 4]> {
     None
 }
 
-/// 0x1B5 Bytes 0:1, 2:3, 4:5, 6:7: tyre pressures per wheel, 16-bit big-endian, bar = raw * 0.01,
+/// 0x1B5 tyre pressures per wheel, 16-bit big-endian, bar = raw * 0.01. On the bus the wheels go
+/// round the car: bytes 0:1 FL, 2:3 FR, 4:5 RR, 6:7 RL.
 /// `None` for a wheel outside 0.5..5.0 bar so one missing sensor does not drop the others.
 /// Returns: [FL, FR, RL, RR]
 pub fn decode_individual_tire_pressures(data: &[u8]) -> Option<[Option<f32>; 4]> {
@@ -106,8 +108,8 @@ pub fn decode_individual_tire_pressures(data: &[u8]) -> Option<[Option<f32>; 4]>
     Some([
         tire_bar(data[0], data[1]),
         tire_bar(data[2], data[3]),
-        tire_bar(data[4], data[5]),
         tire_bar(data[6], data[7]),
+        tire_bar(data[4], data[5]),
     ])
 }
 

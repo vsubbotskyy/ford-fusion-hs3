@@ -495,13 +495,13 @@ mod tests {
 
     #[test]
     fn test_tire_pressures() {
-        // 0x1B5: B0:B1=220 (2.20 bar), B2:B3=225 (2.25), B4:B5=218 (2.18), B6:B7=230 (2.30)
+        // 0x1B5: B0:B1=220 (2.20 bar), B2:B3=225 (2.25), B4:B5=218 (RR 2.18), B6:B7=230 (RL 2.30)
         let data = [0x00, 220, 0x00, 225, 0x00, 218, 0x00, 230];
         let p = decode_tire_pressures(&data).unwrap();
         assert!((p[0] - 2.20).abs() < 0.01);
         assert!((p[1] - 2.25).abs() < 0.01);
-        assert!((p[2] - 2.18).abs() < 0.01);
-        assert!((p[3] - 2.30).abs() < 0.01);
+        assert!((p[2] - 2.30).abs() < 0.01);
+        assert!((p[3] - 2.18).abs() < 0.01);
         // Out of range (below 0.5 bar) -> None
         assert_eq!(decode_tire_pressures(&[0, 10, 0, 10, 0, 10, 0, 10]), None);
         // Short frame
@@ -512,18 +512,18 @@ mod tests {
         let p = decode_tire_pressures(&warm).unwrap();
         assert!((p[0] - 2.26).abs() < 0.001);
         assert!((p[1] - 2.57).abs() < 0.001);
-        assert!((p[2] - 2.45).abs() < 0.001);
-        assert!((p[3] - 2.38).abs() < 0.001);
+        assert!((p[2] - 2.38).abs() < 0.001);
+        assert!((p[3] - 2.45).abs() < 0.001);
         // 2.55 / 2.56 bar boundary
         assert!((decode_tire_pressures(&[0x00, 0xFF, 0x01, 0x00, 0x00, 0xFF, 0x01, 0x00]).unwrap()[1] - 2.56).abs() < 0.001);
 
-        // Individual pressures: RR missing (00 00) does not drop the others
+        // Individual pressures: RL missing (00 00) does not drop the others
         let dropout = [0x00, 230, 0x01, 0x04, 0x00, 225, 0x00, 0x00];
         let ind = decode_individual_tire_pressures(&dropout).unwrap();
         assert!((ind[0].unwrap() - 2.30).abs() < 0.001);
         assert!((ind[1].unwrap() - 2.60).abs() < 0.001);
-        assert!(ind[2].is_some());
-        assert_eq!(ind[3], None);
+        assert_eq!(ind[2], None);
+        assert!((ind[3].unwrap() - 2.25).abs() < 0.001);
         assert_eq!(decode_tire_pressures(&dropout), None);
     }
 

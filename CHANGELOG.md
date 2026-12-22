@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.12 — 2026-12-22
+
+### Fixed
+- **Rear tyre pressures were swapped (`0x1B5`)**: the wheels go round the car on the bus: bytes 0:1 FL,
+  2:3 FR, 4:5 RR, 6:7 RL (was read as RL, RR). Compared with the cluster's tyre page on 2026-12-22: it
+  showed FL 2.6, FR 2.4, RL 2.4, RR 2.1 bar while bytes 4:5 held 2.07 and 6:7 2.40 bar.
+  `decode_tire_pressures`, `decode_individual_tire_pressures` and Python `tpms_bar` still return
+  [FL, FR, RL, RR], now with the rear values on the right wheels; the DBC signals are fixed too.
+  Values recorded with older versions have the rear wheels exchanged.
+
 ## 0.4.11 — 2026-12-21
 
 ### Fixed
