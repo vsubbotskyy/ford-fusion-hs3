@@ -341,10 +341,10 @@ BYTE_MAP: dict[int, list[tuple[str, str]]] = {
         _s("TPMS FL bar low byte"),
         _s("TPMS FR bar = u16be(B2:B3)*0.01, high byte"),
         _s("TPMS FR bar low byte"),
-        _s("TPMS RL bar = u16be(B4:B5)*0.01, high byte"),
-        _s("TPMS RL bar low byte"),
-        _s("TPMS RR bar = u16be(B6:B7)*0.01, high byte"),
+        _s("TPMS RR bar = u16be(B4:B5)*0.01, high byte"),
         _s("TPMS RR bar low byte"),
+        _s("TPMS RL bar = u16be(B6:B7)*0.01, high byte"),
+        _s("TPMS RL bar low byte"),
     ],
     0x1B8: [
         _c(0xFF, "RCM readiness"),
