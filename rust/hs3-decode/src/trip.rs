@@ -34,9 +34,13 @@ pub fn decode_odometer_trip(data: &[u8]) -> Option<f64> {
     decode_trip_distance(data).map(|d| d as f64)
 }
 
-/// 0x118 Bytes 0-2 (Lifetime Gasoline Engine ICE Distance: Big-Endian 24-bit, 0.1 km / LSB)
+/// 0x118 Bytes 0-2 (lifetime distance with the engine **off**: Big-Endian 24-bit, 0.1 km / LSB)
+///
+/// Named an engine (ICE) distance before 0.4.13. Against the engine speed on 38 drives of 1 to
+/// 120 km it follows the kilometres with the engine off (mean difference 1.0 km), not those
+/// with it on (5.6 km).
 /// Observed: 80,600.3 km -> 80,956.0 km.
-pub fn decode_hybrid_ice_km(data: &[u8]) -> Option<f64> {
+pub fn decode_hybrid_ev_km(data: &[u8]) -> Option<f64> {
     if data.len() < 3 { return None; }
     let raw = ((data[0] as u32) << 16) | ((data[1] as u32) << 8) | (data[2] as u32);
     if raw > 0 {
@@ -56,20 +60,30 @@ pub fn decode_dte(data: &[u8]) -> Option<f32> {
     Some(round_f32(dte * 10.0) / 10.0)
 }
 
-/// 0x118 Bytes 3-4 (this-drive ICE distance: Big-Endian 16-bit, 0.1 km / LSB)
-/// Δ matches lifetime ICE on 0x118 B0-B2. Distinct from 0x113 trip km.
-pub fn decode_trip_ice_km(data: &[u8]) -> Option<f32> {
+/// 0x118 Bytes 3-4 (this-drive distance with the engine **off**: Big-Endian 16-bit, 0.1 km / LSB)
+/// Δ matches the lifetime EV distance on 0x118 B0-B2 ([`decode_hybrid_ev_km`]). Distinct from 0x113 trip km.
+pub fn decode_trip_ev_km(data: &[u8]) -> Option<f32> {
     if data.len() < 5 { return None; }
     let raw = ((data[3] as u16) << 8) | (data[4] as u16);
     let km = (raw as f32) * 0.1;
     Some(round_f32(km * 10.0) / 10.0)
 }
 
-/// 0x118 Bytes 3-4 (this-drive ICE km) and Bytes 5-6 (Distance to Empty DTE km)
+#[deprecated(since = "0.4.13", note = "0x118 B0:B2 counts the distance with the engine off: use decode_hybrid_ev_km")]
+pub fn decode_hybrid_ice_km(data: &[u8]) -> Option<f64> {
+    decode_hybrid_ev_km(data)
+}
+
+#[deprecated(since = "0.4.13", note = "0x118 B3:B4 counts the distance with the engine off: use decode_trip_ev_km")]
+pub fn decode_trip_ice_km(data: &[u8]) -> Option<f32> {
+    decode_trip_ev_km(data)
+}
+
+/// 0x118 Bytes 3-4 (this-drive EV km) and Bytes 5-6 (Distance to Empty DTE km)
 pub fn decode_trip_and_dte(data: &[u8]) -> Option<(f32, f32)> {
-    let ice = decode_trip_ice_km(data)?;
+    let ev = decode_trip_ev_km(data)?;
     let dte = decode_dte(data)?;
-    Some((ice, dte))
+    Some((ev, dte))
 }
 
 /// 0x174 Bytes 1-2, Big-Endian × 0.1 %. **Not the tank level.**

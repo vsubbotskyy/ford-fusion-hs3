@@ -136,10 +136,10 @@ class TestHs3Parser(unittest.TestCase):
         self.assertEqual(dec.get("trip_km"), 100.0)
         self.assertEqual(dec.get("trip_fuel_l"), 5.0)
 
-        # 0x118: ICE km and DTE
+        # 0x118: EV km and DTE
         dec = parse_frame(0x118, [0x00, 0x13, 0x88, 0x00, 0x64, 0x01, 0xF4])
-        self.assertEqual(dec.get("ice_km"), 500.0)
-        self.assertEqual(dec.get("trip_ice_km"), 10.0)
+        self.assertEqual(dec.get("ev_km"), 500.0)
+        self.assertEqual(dec.get("trip_ev_km"), 10.0)
         self.assertEqual(dec.get("dte_km"), 50.0)
 
         # 0x11A: VIN decode
@@ -182,6 +182,12 @@ class TestHs3Parser(unittest.TestCase):
         dec = parse_frame(0x15E, [0x01, 10, 30, 45, 15, 6])
         self.assertEqual(dec.get("clock_utc"), "10:30:45")
         self.assertEqual(dec.get("date_utc"), "15-06")
+
+        # 0x15E: GPS on both sides of 52 N and of 5 E
+        dec = parse_frame(0x15E, [0x16, 0x7F, 0x42, 0x36, 0x05, 0x00, 0x00, 0xA8])
+        self.assertEqual((dec.get("lat"), dec.get("lon")), (51.99999, 5.00001))
+        dec = parse_frame(0x15E, [0x16, 0x90, 0x00, 0x0A, 0x04, 0xF4, 0x23, 0x68])
+        self.assertEqual((dec.get("lat"), dec.get("lon")), (52.00001, 4.99999))
 
         # 0x174: Fuel sender pct
         dec = parse_frame(0x174, [0, 0x02, 0x58, 0x80])

@@ -100,11 +100,11 @@ mod tests {
 
     #[test]
     fn test_trip_and_dte() {
-        // 0x118 this-drive ICE: 0x00 0x0B = 11 -> 1.1 km; DTE: 0x27 0xE2 = 10210 -> 1021.0 km
-        let (trip_ice, dte) = decode_trip_and_dte(&[0x0C, 0x58, 0xC8, 0x00, 0x0B, 0x27, 0xE2, 0x00]).unwrap();
-        assert!((trip_ice - 1.1).abs() < 0.01);
+        // 0x118 this-drive EV: 0x00 0x0B = 11 -> 1.1 km; DTE: 0x27 0xE2 = 10210 -> 1021.0 km
+        let (trip_ev, dte) = decode_trip_and_dte(&[0x0C, 0x58, 0xC8, 0x00, 0x0B, 0x27, 0xE2, 0x00]).unwrap();
+        assert!((trip_ev - 1.1).abs() < 0.01);
         assert!((dte - 1021.0).abs() < 0.01);
-        assert_eq!(decode_trip_ice_km(&[0x0C, 0x58, 0xC8, 0x01, 0x76]), Some(37.4));
+        assert_eq!(decode_trip_ev_km(&[0x0C, 0x58, 0xC8, 0x01, 0x76]), Some(37.4));
     }
 
     #[test]
@@ -364,8 +364,8 @@ mod tests {
         assert_eq!(decode_trip_fuel_l(&[0, 21, 0, 0, 0x01, 0xB5]), Some(2.1));
         assert_eq!(decode_trip_fuel_l(&[0, 0]), Some(0.0));
 
-        // 0x118 ICE Distance: [0x0C, 0x5A, 0x60] -> 809,568 * 0.1 = 80956.8 km
-        assert_eq!(decode_hybrid_ice_km(&[0x0C, 0x5A, 0x60]), Some(80956.8));
+        // 0x118 EV distance: [0x0C, 0x5A, 0x60] -> 809,568 * 0.1 = 80956.8 km
+        assert_eq!(decode_hybrid_ev_km(&[0x0C, 0x5A, 0x60]), Some(80956.8));
 
         // 0x118 DTE: bytes 5-6 [0x23, 0xD8] -> 9176 * 0.1 = 917.6 km
         assert_eq!(decode_dte(&[0, 0, 0, 0, 0, 0x23, 0xD8]), Some(917.6));
@@ -407,25 +407,31 @@ mod tests {
 
     #[test]
     fn test_gateway_gps() {
-        let lat_raw: u16 = 30227;
-        let lon_raw: u16 = 3294;
-        let frame = [
-            0x16,
-            (lat_raw >> 8) as u8,
-            (lat_raw & 0xFF) as u8,
-            0x00,
-            0x05,
-            (lon_raw >> 8) as u8,
-            (lon_raw & 0xFF) as u8,
-            0x00,
-        ];
-        match decode_gateway_mux(&frame) {
-            Some(GatewayMux::Gps { lat, lon }) => {
-                assert!((lat - 51.3981).abs() < 0.001);
-                assert!((lon - 5.0527).abs() < 0.001);
-            }
-            other => panic!("expected GPS, got {:?}", other),
+        let at = |b: [u8; 8]| match decode_gateway_mux(&b) {
+            Some(GatewayMux::Gps { lat, lon }) => Some((lat, lon)),
+            None => None,
+            other => panic!("expected GPS, got {other:?}"),
+        };
+        // Both sides of 52 N and of 5 E are 20 millionths of a degree (about 2 m) apart.
+        for (frame, want) in [
+            ([0x16, 0x7F, 0x42, 0x36, 0x05, 0x00, 0x00, 0xA8], (51.999_990, 5.000_010)),
+            ([0x16, 0x90, 0x00, 0x0A, 0x05, 0x00, 0x00, 0xA8], (52.000_010, 5.000_010)),
+            ([0x86, 0x90, 0x00, 0x0A, 0x04, 0xF4, 0x23, 0x68], (52.000_010, 4.999_990)),
+            ([0x76, 0x77, 0xA1, 0x20, 0x05, 0x3D, 0x09, 0x08], (51.5, 5.25)),
+        ] {
+            let (lat, lon) = at(frame).unwrap();
+            assert!((lat - want.0).abs() < 1e-9 && (lon - want.1).abs() < 1e-9, "{frame:02X?}: {lat}, {lon}");
         }
+        for (why, frame) in [
+            ("latitude flag clear", [0x16, 0x67, 0xA1, 0x20, 0x05, 0x3D, 0x09, 0x08]),
+            ("longitude flag clear", [0x16, 0x77, 0xA1, 0x20, 0x05, 0x3D, 0x09, 0x00]),
+            ("a whole degree or more in the latitude fraction", [0x16, 0x7F, 0x42, 0x40, 0x05, 0x3D, 0x09, 0x08]),
+            ("and in the longitude fraction", [0x16, 0x77, 0xA1, 0x20, 0x05, 0xF4, 0x24, 0x08]),
+            ("past 180 degrees", [0x16, 0x77, 0xA1, 0x20, 0xB4, 0x00, 0x00, 0x08]),
+        ] {
+            assert_eq!(at(frame), None, "{why}");
+        }
+        assert_eq!(decode_gateway_mux(&[0x16, 0x77, 0xA1, 0x20, 0x05, 0x3D, 0x09]), None, "cut off");
     }
 
     #[test]

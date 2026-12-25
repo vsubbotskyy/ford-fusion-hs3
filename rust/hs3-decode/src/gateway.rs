@@ -99,14 +99,35 @@ pub fn decode_0x112_initialised(data: &[u8]) -> Option<bool> {
 /// 0x15E multiplexed gateway bridge.
 /// mux 0x01 = UTC wall clock at 1 Hz: B1 hour, B2 minute, B3 second,
 ///   B4 day-of-month, B5 month. B6 is a constant descriptor (0x0C), B7 pad.
-/// mux 0x16 / 0x76 / 0x86 = GPS: B1:B2 latitude, B5:B6 longitude.
-///   lat = 43.6591 + raw16 * 0.000256034 + (B3-128)*1e-6
-///   lon = 5.0 + raw16 * 0.000016          (R²=1.000, MAE 2.5 m)
+/// mux 0x16 / 0x76 / 0x86 = GPS, whole degrees and a 20-bit fraction in millionths of a degree
+///   (see `gps_position`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum GatewayMux {
     /// UTC wall clock.
     Clock { hour: u8, minute: u8, second: u8, day: u8, month: u8 },
     Gps { lat: f64, lon: f64 },
+}
+
+/// The position in a 0x15E GPS frame.
+///
+/// Latitude: B1 bits 7-5 whole degrees above 48, bit 4 always set, then 20 bits (B1 low nibble, B2,
+/// B3) of 1e-6 degree. Longitude: B4 whole degrees, then 20 bits (B5, B6, B7 high nibble) of
+/// 1e-6 degree; the low nibble of B7 is always 8.
+///
+/// Seen at 51-52 N, 4-5 E only. The degrees of latitude probably continue in the low nibble of B0
+/// (always 6, which fits 48-55 N), and the two constant bits are probably the hemispheres, so
+/// a frame where one of those differs is not decoded instead of being guessed.
+fn gps_position(data: &[u8]) -> Option<(f64, f64)> {
+    let &[_, b1, b2, b3, b4, b5, b6, b7, ..] = data else { return None };
+    if b1 & 0x10 == 0 || b7 & 0x0F != 0x08 || b4 >= 180 {
+        return None;
+    }
+    let lat_frac = (((b1 & 0x0F) as u32) << 16) | ((b2 as u32) << 8) | (b3 as u32);
+    let lon_frac = ((b5 as u32) << 12) | ((b6 as u32) << 4) | ((b7 >> 4) as u32);
+    if lat_frac >= 1_000_000 || lon_frac >= 1_000_000 {
+        return None;
+    }
+    Some((48.0 + (b1 >> 5) as f64 + lat_frac as f64 * 1e-6, b4 as f64 + lon_frac as f64 * 1e-6))
 }
 
 pub fn decode_gateway_mux(data: &[u8]) -> Option<GatewayMux> {
@@ -132,25 +153,7 @@ pub fn decode_gateway_mux(data: &[u8]) -> Option<GatewayMux> {
                 None
             }
         }
-        0x16 | 0x76 | 0x86 => {
-            if data.len() < 7 {
-                return None;
-            }
-            let lat_raw = ((data[1] as u16) << 8) | (data[2] as u16);
-            let lon_raw = ((data[5] as u16) << 8) | (data[6] as u16);
-            let lat_fine = if data.len() >= 4 {
-                (data[3] as f64 - 128.0) * 1e-6
-            } else {
-                0.0
-            };
-            let lat = 43.6591 + (lat_raw as f64) * 0.000256034 + lat_fine;
-            let lon = 5.0 + (lon_raw as f64) * 0.000016;
-            if (40.0..=60.0).contains(&lat) && (0.0..=15.0).contains(&lon) {
-                Some(GatewayMux::Gps { lat, lon })
-            } else {
-                None
-            }
-        }
+        0x16 | 0x76 | 0x86 => gps_position(data).map(|(lat, lon)| GatewayMux::Gps { lat, lon }),
         _ => None,
     }
 }

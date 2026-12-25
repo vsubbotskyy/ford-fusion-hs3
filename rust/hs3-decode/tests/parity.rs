@@ -24,6 +24,13 @@ macro_rules! n {
     };
 }
 
+fn gps(b: &[u8]) -> Option<(f64, f64)> {
+    match d::decode_gateway_mux(b) {
+        Some(d::GatewayMux::Gps { lat, lon }) => Some((lat, lon)),
+        _ => None,
+    }
+}
+
 /// (name, CAN id, decoder). The name is the Rust function; Python maps it to its key.
 #[allow(deprecated)]
 fn cases() -> Vec<(&'static str, u32, Dec)> {
@@ -58,11 +65,13 @@ fn cases() -> Vec<(&'static str, u32, Dec)> {
         ("0x112_initialised", 0x112, n!(d::decode_0x112_initialised)),
         ("trip_distance", 0x113, n!(d::decode_trip_distance)),
         ("trip_fuel_l", 0x113, n!(d::decode_trip_fuel_l)),
-        ("hybrid_ice_km", 0x118, n!(d::decode_hybrid_ice_km)),
-        ("trip_ice_km", 0x118, n!(d::decode_trip_ice_km)),
+        ("hybrid_ev_km", 0x118, n!(d::decode_hybrid_ev_km)),
+        ("trip_ev_km", 0x118, n!(d::decode_trip_ev_km)),
         ("dte", 0x118, n!(d::decode_dte)),
         ("motor_coil_temp", 0x141, n!(d::decode_motor_coil_temp)),
         ("ice_running_142", 0x142, n!(d::decode_ice_running_142)),
+        ("gateway_mux.lat", 0x15E, |b| gps(b).map(|p| format!("{:.6}", p.0))),
+        ("gateway_mux.lon", 0x15E, |b| gps(b).map(|p| format!("{:.6}", p.1))),
         ("remote_start_timer", 0x147, n!(d::decode_remote_start_timer)),
         ("trip_mpg", 0x153, n!(d::decode_trip_mpg)),
         ("trip_l100km", 0x153, n!(d::decode_trip_l100km)),

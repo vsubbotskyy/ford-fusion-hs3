@@ -28,8 +28,8 @@ These signals are decoded in `rust/hs3-decode` (pure `#![no_std]` functions), `p
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **True Total Odometer** | `0x109` (265) | 8 | ~1.6 kHz | Bytes 0–2 (24-bit BE) | `(b0 << 16) \| (b1 << 8) \| b2` | `214,070` $\rightarrow$ `214,937 km` | Dash Total km ($+1\text{ km}$ verified) |
 | **Trip Distance** | `0x113` (275) | 8 | 12 Hz | Bytes 4–5 (16-bit BE) | `raw * 0.1` km | `0.0` $\rightarrow$ `16.3 km` | Trip computer ($r=1.0000$) |
-| **Gasoline ICE Distance** | `0x118` (280) | 8 | 4.9 Hz | Bytes 0–2 (24-bit BE) | `raw * 0.1` km | `80,600.3` $\rightarrow$ `80,956.0 km` | ICE-only distance ($+18.2\text{ km}$ during trip) |
-| **This-drive ICE distance** | `0x118` (280) | 8 | 4.9 Hz | Bytes 3–4 (16-bit BE) | `raw * 0.1` km | `0.0` $\rightarrow$ `40.6 km` | Δ matches lifetime ICE |
+| **EV (engine off) distance** | `0x118` (280) | 8 | 4.9 Hz | Bytes 0–2 (24-bit BE) | `raw * 0.1` km | `80,600.3` $\rightarrow$ `80,956.0 km` | Km with engine speed 0 over 38 drives (MAE 1.0 km; 5.6 km against engine on) |
+| **This-drive EV distance** | `0x118` (280) | 8 | 4.9 Hz | Bytes 3–4 (16-bit BE) | `raw * 0.1` km | `0.0` $\rightarrow$ `40.6 km` | Δ matches the lifetime EV distance |
 | **Distance to Empty (DTE)** | `0x118` (280) | 8 | 4.9 Hz | Bytes 5–6 (16-bit BE) | `raw * 0.1` km | `1021.0` $\rightarrow$ `917.6 km` | Dash DTE display ($r=1.000$) |
 | **Vehicle Speed** | `0x107` (263) | 8 | ~1.8 kHz | Bytes 0–1 (16-bit BE) | `raw * 0.01` km/h | `0.0` $\rightarrow$ `130.0 km/h` | OBD Speed ($r=0.99995$) |
 | **Powertrain Active** | `0x107` (263) | 8 | ~1.8 kHz | Byte 2, Bit 7 | `0x60`=false, `0xE0`=true | `true`, `false` | High voltage active / ready state (was misattributed to gear position) |
@@ -66,8 +66,8 @@ These signals are decoded in `rust/hs3-decode` (pure `#![no_std]` functions), `p
 | **Outside air temp** (candidate) | `0x104` (260) | 8 | — | Byte 4 | `raw / 4` °C | 10–23 °C seen | within ~1 °C of OBD Outside Temp, 4 drives (2026-11-07) |
 | ~~Ambient air temp~~ | `0x142` (322) | 8 | ~1 Hz† | Byte 0 | ~~`raw - 64` °C~~ | `0x4E` parked | ❌ retracted 2026-11-07: constant when parked, 4–23 swing while driving |
 | **ICE running (HS3)** | `0x142` (322) | 8 | ~1 Hz† | Byte 2 | `0x64`=EV, `0x68`=ICE | EV vs ICE | Correlates with `0x103` RPM |
-| **Gateway GPS lat** | `0x15E` mux `0x16/76/86` | 8 | ~1 Hz | Bytes 1–2 BE + B3 fine | `43.6591 + raw * 0.000256034 + (B3-128)*1e-6` | Regional coordinate | GPS R²=1.000; B3 fine MAE 6.0 m |
-| **Gateway GPS lon** | `0x15E` mux `0x16/76/86` | 8 | ~1 Hz | Bytes 5–6 BE | `5.0 + raw * 0.000016` | Regional coordinate | GPS R²=1.000, MAE 2.5 m |
+| **Gateway GPS lat** | `0x15E` mux `0x16/76/86` | 8 | ~1 Hz | B1 bits 7–5, then 20 bits (B1 low nibble, B2, B3) | `48 + (B1 >> 5) + frac20 * 1e-6` | 51–52 ° | Continuous track over 52 °N; B1 bit 4 always 1 |
+| **Gateway GPS lon** | `0x15E` mux `0x16/76/86` | 8 | ~1 Hz | B4, then 20 bits (B5, B6, B7 high nibble) | `B4 + frac20 * 1e-6` | 4–5 ° | Continuous track over 5 °E; B7 low nibble always 8 |
 | **Gateway GNSS DOP** | `0x15E` mux `0x30` | 8 | ~1 Hz | B2 PDOP, B3 HDOP, B4 VDOP | `raw * 0.1` | Dilution of Precision | $PDOP^2 \approx HDOP^2 + VDOP^2$; 0/FF invalid; empirical scale 0.1 |
 | **This-trip fuel used** | `0x113` (275) | 8 | ~1 Hz† | Byte 1 | `raw * 0.1` L | 0–7.4 L (8-bit max 25.5) | OBD Fuel used MAE 0.056 L, $r=0.999$ |
 | **Longitudinal accel** | `0x106` (262) | 8 | ~1.8 kHz | B4 bits1-0 + B5 | `raw * 0.035 − 17.9` m/s² | Ford 10-bit | vs OBD GPS accel $r=0.85$, MAE 0.017 g |
