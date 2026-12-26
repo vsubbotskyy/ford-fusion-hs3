@@ -50,7 +50,7 @@ The 63 distinct 11-bit CAN IDs present on this bus provide:
 
 - **Powertrain Dynamics**: High-frequency vehicle speed (`0x107`), engine RPM and EV drive state (`0x103`), coolant temperature (`0x104`), accelerator demand (`0x103`), brake pedal demand and switch (`0x106`, `0x101`), longitudinal acceleration (`0x106`).
 - **High-Voltage Battery Telemetry**: Pack current and voltage (`0x07A`), state of charge (`0x108`, `0x10F`), hybrid drive mode (`0x105`), motor angle resolver (`0x110`).
-- **Fuel & Distance Metrics**: Total odometer (`0x109`), trip distance and trip fuel used (`0x113`), lifetime and trip ICE distance (`0x118`), distance to empty (`0x118`), fuel tank level percentage (`0x174`), cluster average economy (`0x153`).
+- **Fuel & Distance Metrics**: Total odometer (`0x109`), trip distance and trip fuel used (`0x113`), lifetime and trip EV (engine off) distance (`0x118`), distance to empty (`0x118`), fuel tank level percentage (`0x174`), cluster average economy (`0x153`).
 - **Body & Chassis States**: Individual tire pressures (`0x1B5`), steering wheel angle (`0x175`), door ajar status for FL, FR, RL, RR, hood, and trunk (`0x1B3`), door lock state (`0x1B3`), exterior lighting master (`0x1B3`), front and rear fog lights (`0x1B3`).
 - **Gateway & Telematics Infrastructure**: Real-time vehicle clock and calendar (`0x084`), rolling BCM authentication token (`0x100`), multiplexed VIN broadcast (`0x11A`), multiplexed gateway GPS (`0x15E`), remote start timer countdown (`0x147`).
 - **Remote Actuation**: Telematics command execution (`0x146`, `0x22A`, `0x27C`).

@@ -112,8 +112,8 @@ BO_ 275 Msg_0x113: 8 Gateway
  SG_ Trip_Distance : 39|16@0+ (0.1,0) [0|6553.5] "km" Vector__XXX
 
 BO_ 280 Msg_0x118: 8 Gateway
- SG_ ICE_Distance : 7|24@0+ (0.1,0) [0|1677721] "km" Vector__XXX
- SG_ Trip_ICE_Distance : 31|16@0+ (0.1,0) [0|6553.5] "km" Vector__XXX
+ SG_ EV_Distance : 7|24@0+ (0.1,0) [0|1677721] "km" Vector__XXX
+ SG_ Trip_EV_Distance : 31|16@0+ (0.1,0) [0|6553.5] "km" Vector__XXX
  SG_ Distance_To_Empty : 47|16@0+ (0.1,0) [0|6553.5] "km" Vector__XXX
 
 BO_ 282 Msg_0x11A: 8 Gateway
@@ -147,9 +147,10 @@ BO_ 350 Msg_0x15E: 8 Gateway
  SG_ Mux_Index M : 7|8@0+ (1,0) [0|255] "" Vector__XXX
  SG_ Clock_Minute_Mux m1 : 23|8@0+ (1,0) [0|59] "min" Vector__XXX
  SG_ Clock_Second_Mux m1 : 31|8@0+ (1,0) [0|59] "s" Vector__XXX
- SG_ Gps_Lat_Raw m22 : 15|16@0+ (0.000256034,43.6591) [40|60] "deg" Vector__XXX
- SG_ Gps_Lat_Fine m22 : 31|8@0+ (1e-6,-0.000128) [-0.000128|0.000127] "deg" Vector__XXX
- SG_ Gps_Lon_Raw m22 : 47|16@0+ (0.000016,5.0) [5|6.05] "deg" Vector__XXX
+ SG_ Gps_Lat_Degrees m22 : 15|3@0+ (1,48) [48|55] "deg" Vector__XXX
+ SG_ Gps_Lat_Fraction m22 : 11|20@0+ (0.000001,0) [0|0.999999] "deg" Vector__XXX
+ SG_ Gps_Lon_Degrees m22 : 39|8@0+ (1,0) [0|179] "deg" Vector__XXX
+ SG_ Gps_Lon_Fraction m22 : 47|20@0+ (0.000001,0) [0|0.999999] "deg" Vector__XXX
  SG_ Gnss_Distance_Raw m48 : 15|8@0+ (1,0) [0|255] "" Vector__XXX
  SG_ Gnss_PDOP m48 : 23|8@0+ (0.1,0) [0|25.4] "" Vector__XXX
  SG_ Gnss_HDOP m48 : 31|8@0+ (0.1,0) [0|25.4] "" Vector__XXX

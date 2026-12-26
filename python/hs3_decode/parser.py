@@ -293,9 +293,9 @@ def _decode_113(d: list[int], out: dict) -> None:
 
 def _decode_118(d: list[int], out: dict) -> None:
     if len(d) >= 7:
-        if be24(d, 0) > 0:  # same gate as Rust decode_hybrid_ice_km
-            out["ice_km"] = be24(d, 0) * 0.1
-        out["trip_ice_km"] = be16(d, 3) * 0.1
+        if be24(d, 0) > 0:  # same gate as Rust decode_hybrid_ev_km
+            out["ev_km"] = be24(d, 0) * 0.1
+        out["trip_ev_km"] = be16(d, 3) * 0.1
         out["dte_km"] = be16(d, 5) * 0.1
 
 
@@ -370,12 +370,14 @@ def _decode_15e(d: list[int], out: dict) -> None:
         out["clock"] = out["clock_utc"]
         if 1 <= d[5] <= 12 and 1 <= d[4] <= 31:
             out["date_utc"] = f"{d[4]:02d}-{d[5]:02d}"
-    elif mux in (0x16, 0x76, 0x86) and len(d) >= 7:
-        lat_fine = (d[3] - 128) * 1e-6 if len(d) >= 4 else 0.0
-        lat = 43.6591 + be16(d, 1) * 0.000256034 + lat_fine
-        lon = 5.0 + be16(d, 5) * 0.000016
-        out["lat"] = round(lat, 6)
-        out["lon"] = round(lon, 6)
+    elif mux in (0x16, 0x76, 0x86) and len(d) >= 8:
+        # Whole degrees plus a 20-bit fraction in 1e-6 degree; see gps_position in gateway.rs.
+        lat_frac = (d[1] & 0x0F) << 16 | d[2] << 8 | d[3]
+        lon_frac = d[5] << 12 | d[6] << 4 | d[7] >> 4
+        flags_ok = d[1] & 0x10 and d[7] & 0x0F == 0x08 and d[4] < 180
+        if flags_ok and lat_frac < 1_000_000 and lon_frac < 1_000_000:
+            out["lat"] = round(48 + (d[1] >> 5) + lat_frac * 1e-6, 6)
+            out["lon"] = round(d[4] + lon_frac * 1e-6, 6)
 
 
 def _decode_174(d: list[int], out: dict) -> None:

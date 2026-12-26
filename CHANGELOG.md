@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.13 — 2026-12-25
+
+### Fixed
+- **Gateway GPS (`0x15E` mux `16/76/86`) was only right at 51 °N, 5 °E**: the decoder was a straight line
+  fitted there. The frame holds whole degrees and a 20-bit fraction in 1e-6 degree: latitude
+  `48 + (B1 >> 5)` plus B1 low nibble:B2:B3, longitude `B4` plus B5:B6:B7 high nibble. North of 52 °N the
+  old latitude was about 1.1° too high, and west of 5 °E the old longitude 1° too high. Rust
+  `decode_gateway_mux`, Python `lat` / `lon` and the DBC are fixed. The frame must now be 8 bytes.
+  Frames were seen at 51–52 °N, 4–5 °E only; other hemispheres and latitudes outside 48–55 °N are not decoded.
+- **`0x118` B0:B2 and B3:B4 count the distance with the engine off, not on**: over 38 drives they differ by
+  1.0 km on average from the kilometres at engine speed 0 and by 5.6 km from those with it running. Use the
+  new `decode_hybrid_ev_km` and `decode_trip_ev_km`; `decode_trip_and_dte` returns the same numbers. Python
+  `ice_km` / `trip_ice_km` are now `ev_km` / `trip_ev_km`, DBC `ICE_Distance` / `Trip_ICE_Distance` are
+  `EV_Distance` / `Trip_EV_Distance`.
+
+### Deprecated / Retracted
+- `decode_hybrid_ice_km` and `decode_trip_ice_km`: same values, wrong name.
+
 ## 0.4.12 — 2026-12-22
 
 ### Fixed
