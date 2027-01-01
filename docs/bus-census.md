@@ -48,13 +48,14 @@ These signals are decoded in `rust/hs3-decode` (pure `#![no_std]` functions), `p
 | **Tire Pressure RL** | `0x1B5` (437) | 8 | ~1.7 kHz | Bytes 6:7 (u16 BE) | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (RL) |
 | **Tire Pressure RR** | `0x1B5` (437) | 8 | ~1.7 kHz | Bytes 4:5 (u16 BE) | `raw * 0.01` bar | `2.35` $\rightarrow$ `2.42 bar` | TPMS Sensor (RR) |
 | **Door Locks State** | `0x1B3` (435) | 8 | 10 Hz | Byte 0, Bit 2 | `(b0 & 0x04) == 0` | `true` (Locked), `false` (Unlocked) | BCM Door Lock contact (command verdict) |
-| **Vehicle In Motion** | `0x1B3` (435) | 8 | 10 Hz | Byte 0, Bit 6 | `(b0 & 0x40) != 0` | `true`, `false` | Motion lockout flag |
+| **Key on** | `0x1B3` (435) | 8 | 10 Hz | Byte 0, high nibble | `b0 >> 4` | `4` on, `1` off | `decode_key_on`. Was "Vehicle In Motion" (its bit 6), which is also set standing still |
 | **Headlights On** | `0x1B3` (435) | 8 | 10 Hz | Byte 1, Bit 3 | `(b1 & 0x08) != 0` | `true`, `false` | Exterior lighting |
 | **Turn signal (side)** | `0x1B3` (435) | 8 | 10 Hz | LEFT: B1 bit 0 · RIGHT: B7 bit 6 | latch asserted | `"OFF"` / `"LEFT"` / `"RIGHT"` / `"HAZARD"` | Directional stalk latches |
 | **Turn bulb flash** | `0x1B3` (435) | 8 | 10 Hz | LEFT: B1 bit 1 + B6 bit 6 · RIGHT: B7 bit 7 + B4 bit 3 | ~1.5 Hz | `true` / `false` | Bulb flash phase |
-| **Ignition State** | `0x10E` (270) | 8 | ~1.8 kHz | Byte 0 + Byte 7 | `0x17`="ON"; `0x03`="OFF" only if B7=`00` | `"ON"`, `"OFF"` | B0=`03` while B7≠0 is still ON |
+| **Ignition State** | `0x10E` (270) | 8 | ~1.8 kHz | Byte 0 + Byte 7 | `0x17`="ON"; `0x03`="OFF" only if B7=`00` | `"ON"`, `"OFF"` | B0=`03` while B7≠0 is still ON. Also ON for 4 to 17 s after a remote or fob lock / unlock: use `decode_ignition_with_key` |
 | **Remote Start Timer** | `0x147` (327) | 8 | 15.2 Hz | Bytes 1–2 (16-bit BE) | `(b1 << 8) \| b2` | `900` $\rightarrow$ `0` seconds | Remote run countdown |
 | **Engine oil life** | `0x104` (260) | 8 | ~10 Hz | Byte 5 bits 6:0 | `b5 & 0x7F` | 0–100 % | PCM `EngOilLife_Pc_Actl`; bit 7 is a live flag |
+| **Keys in the car** | `0x147` (327) | 8 | 1 Hz, and at once on a change | Byte 4, bits 2:1 | bit 2 = key 2, bit 1 = key 1 | `06` both, `04`, `02`, `00` none | `decode_keys_in_car`; only valid with the key on, settles within 2 s |
 | **Exterior lamp mode** | `0x147` (327) | 8 | 15.2 Hz | Byte 5 bits 7:5 | `b5 >> 5` | 0 off, 1 low beam, 2 parking (tentative), 3 DRL right-off, 4 DRL left-off, 5 DRL | `decode_lamp_mode`; DRL side goes dark while indicating |
 | **VIN Broadcast** | `0x11A` (282) | 8 | ~1.8 kHz | Multiplexed Chunks 0, 1, 2 | 3 frames concatenated | 17-char ASCII | Mux reassembly (e.g. `3FA6P0XX9YY123456`) |
 | **BCM Auth Token** | `0x100` (256) | 8 | ~1.9 kHz | Bytes 0–1 (16-bit BE) | `(b0 << 8) \| b1` | Increments ~800ms | BCM rolling challenge (must ignore zeros) |

@@ -347,6 +347,10 @@ def _decode_146(d: list[int], out: dict) -> None:
 def _decode_147(d: list[int], out: dict) -> None:
     if len(d) >= 3:
         out["remote_start_s"] = be16(d, 1)
+        if len(d) >= 5:
+            # Only valid with the key on (key_on, 0x1B3); settles within 2 s.
+            out["key_1_in_car"] = bool(d[4] & 0x02)
+            out["key_2_in_car"] = bool(d[4] & 0x04)
         if len(d) >= 6:
             out["lamp_mode"] = {0: "OFF", 1: "LOW_BEAM", 2: "PARKING", 3: "DRL_RIGHT_OFF", 4: "DRL_LEFT_OFF", 5: "DRL"}.get(d[5] >> 5, "UNKNOWN")
 
@@ -399,6 +403,8 @@ def _decode_175(d: list[int], out: dict) -> None:
 
 
 def _decode_1b3(d: list[int], out: dict) -> None:
+    if d[0] >> 4 in (1, 4):
+        out["key_on"] = d[0] >> 4 == 4
     out["doors_locked"] = not bool((d[0] >> 2) & 1)
     out["trunk_ajar"] = bool(d[0] & 1)
     out["rear_fog"] = bool((d[0] >> 1) & 1)
@@ -493,6 +499,14 @@ DECODERS = {
     0x590: _decode_590,
     0x59E: _decode_59e,
 }
+
+
+def ignition_with_key(ignition: str, key_on: bool, remote_start_s: int) -> str:
+    """`ignition` of 0x10E, but ON only with the key on (0x1B3) or during a remote start (0x147).
+
+    After a remote or key fob lock / unlock 0x10E says ON for 4 to 17 s too: that is STANDBY.
+    """
+    return "STANDBY" if ignition == "ON" and not key_on and not remote_start_s else ignition
 
 
 def parse_frame(cid: int, d: list[int]) -> dict:

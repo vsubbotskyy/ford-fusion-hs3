@@ -264,11 +264,11 @@ BYTE_MAP: dict[int, list[tuple[str, str]]] = {
         _s("BCM token echo low"),
     ],
     0x147: [
-        _f("22 idle-live / 21 other; pairs with B4"),
+        _f("22 / 21 = key 2 / key 1, with both inside either one; use B4"),
         _s("remote-start countdown high seconds"),
         _s("remote-start countdown low"),
         _f("00 idle / 70 during countdown"),
-        _f("04 with B0=22 / 02 with B0=21 / 84 during countdown"),
+        _f("keys in the car, only valid with the key on: bit 2 = key 2, bit 1 = key 1; bit7 during countdown"),
         _s("B5[7:5] lamp mode: 0 off, 1 low beam, 2 parking?, 3 DRL R-off, 4 DRL L-off, 5 DRL"),
         _pad(0),
         _pad(0),
@@ -317,7 +317,7 @@ BYTE_MAP: dict[int, list[tuple[str, str]]] = {
         _pad(0),
     ],
     0x1B3: [
-        _f("bit0 trunk ajar; bit1 rear fog; bit2 unlocked; bit6 in-motion"),
+        _f("bit0 trunk ajar; bit1 rear fog; bit2 unlocked; high nibble 4 key on / 1 key off"),
         _f("bit0 LEFT turn latch; bit1 left bulb flash; bit3 headlights; bits7-6 day(1)/night(2)"),
         _s("interior dimming; day/night dependent (84/08 dark, 14/04 + 11 daylight)"),
         _s("interior dimming level; pairs with B2"),
