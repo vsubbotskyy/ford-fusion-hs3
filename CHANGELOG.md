@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.14 — 2027-01-01
+
+### Added
+- **Which keys are in the car (`0x147` B4 bits 2:1)**: `decode_keys_in_car` / `KeysInCar`, Python
+  `key_1_in_car` / `key_2_in_car`, DBC `Key_1_In_Car` / `Key_2_In_Car`. Tested with two keys, one carried away
+  at a time, then both. Only valid with the key on, and a change needs 2 s to settle; see docs/signals.md.
+- **Key on (`0x1B3` B0 high nibble)**: `decode_key_on`, Python `key_on`, DBC `Key_Power`. It stays off during a
+  remote lock, unlock or start.
+- `decode_ignition_with_key` (Python `ignition_with_key`): `decode_ignition_state` also says `ON` for 4 to 17 s
+  after a remote or key fob lock / unlock. This one says `STANDBY` then. The old function is unchanged.
+
+### Fixed
+- **`0x1B3` B0 bit 6 is not motion**: it is part of the key nibble, so `BcmStatus::vehicle_in_motion` is also true
+  standing still with the key on. The field keeps its value. The DBC signal `Vehicle_In_Motion` is replaced by
+  `Key_Power`.
+- Python `__version__` was still 0.4.7.
+
 ## 0.4.13 — 2026-12-25
 
 ### Fixed

@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from hs3_decode import parse_frame, PARSE_CLASS
+from hs3_decode import ignition_with_key, parse_frame, PARSE_CLASS
 from hs3_decode.parser import load_csv
 
 
@@ -172,6 +172,20 @@ class TestHs3Parser(unittest.TestCase):
         dec = parse_frame(0x147, [0, 0x02, 0x58, 0, 0, 0x20])
         self.assertEqual(dec.get("remote_start_s"), 600)
         self.assertEqual(dec.get("lamp_mode"), "LOW_BEAM")
+        self.assertEqual((dec.get("key_1_in_car"), dec.get("key_2_in_car")), (False, False))
+
+        # 0x147 B4: a bit per key
+        for b4, keys in ((0x06, (True, True)), (0x04, (False, True)), (0x02, (True, False)), (0x84, (False, True))):
+            dec = parse_frame(0x147, [0x22, 0, 0, 0, b4, 0])
+            self.assertEqual((dec.get("key_1_in_car"), dec.get("key_2_in_car")), keys)
+
+        # 0x10E says ON after a remote lock too; the key (0x1B3) or a remote start decides
+        self.assertTrue(parse_frame(0x1B3, [0x40]).get("key_on"))
+        self.assertFalse(parse_frame(0x1B3, [0x14]).get("key_on"))
+        self.assertEqual(ignition_with_key("ON", False, 0), "STANDBY")
+        self.assertEqual(ignition_with_key("ON", True, 0), "ON")
+        self.assertEqual(ignition_with_key("ON", False, 900), "ON")
+        self.assertEqual(ignition_with_key("OFF", False, 0), "OFF")
 
         # 0x153: Trip MPG and L/100km
         dec = parse_frame(0x153, [0, 0, 0, 0, 0x01, 0xF4])  # 500 * 0.1 = 50.0 mpg

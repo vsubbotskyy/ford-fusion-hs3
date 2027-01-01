@@ -54,6 +54,39 @@ Decoder: `decode_oil_life`.
 
 Decoder: `decode_lamp_mode` → `LampMode`.
 
+## Keys in the car — `0x147` B4 bits 2:1
+
+| B4 | Keys inside |
+|---|---|
+| `06` | both |
+| `04` | key 2 |
+| `02` | key 1 |
+| `00` | none |
+
+Verified 2027-01-01 on one car with two keys: one was carried 5 m away at a time, then both.
+
+- Only valid with the key on. Otherwise it is an old value: parked captures say `04` with nobody there.
+- It changes 0.2 to 2.1 s after the driver's door has closed, and can name only one of two keys for 1.5 s. Wait 2 s before acting on a change.
+- The other doors, and a key handed out through a window, were not tried.
+- Bit 7 is set during a remote start.
+- B0 is `22` with only key 2 inside and `21` with only key 1, but either one with both. Use B4.
+
+Decoder: `decode_keys_in_car` → `KeysInCar`.
+
+## Key on, or only woken — `0x1B3` B0 high nibble
+
+| | `0x10E` B0 | `0x1B3` B0 high nibble | `0x147` countdown |
+|---|---|---|---|
+| Key on | `17` | `4` | 0 |
+| Remote or fob lock / unlock | `17` for 4 to 6 s | `1` | 0 |
+| Refused remote command | `17` for 17 s | `1` | 0 |
+| Remote start running | `17` | `1` | 900 and down |
+| Parked | `03`, B7 = `00` | `1` | 0 |
+
+So `0x10E` alone cannot tell a key-on from a remote command. Checked on 13 key-ons and 28 remote or fob commands and wake-ups.
+
+Decoders: `decode_key_on`, and `decode_ignition_with_key`, which says `STANDBY` for a car that was only woken.
+
 ## Temperatures
 
 | Signal | Frame | Formula | Status |
@@ -146,7 +179,7 @@ More TCU logs will not grow these. They live on MS-CAN, HS1, or in the cloud sna
 |---|---|
 | HVAC compressor / setpoint | MS-CAN |
 | Sunroof | body / MS-CAN |
-| Full `BodyInfo_3` (key-in, ignition nibble) | HS1 `0x3B3` |
+| Full `BodyInfo_3` | HS1 `0x3B3`; its key-on nibble is also in `0x1B3` B0, see above |
 
 ---
 

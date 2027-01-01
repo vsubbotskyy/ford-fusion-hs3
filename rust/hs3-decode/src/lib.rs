@@ -108,6 +108,38 @@ mod tests {
     }
 
     #[test]
+    fn test_keys_in_car() {
+        // The four steps of the test in the car, key on.
+        let keys = |b4| decode_keys_in_car(&[0x22, 0x00, 0x00, 0x00, b4, 0x00, 0x00, 0x00]).unwrap();
+        assert_eq!(keys(0x06), KeysInCar { key1: true, key2: true });
+        assert_eq!(keys(0x04), KeysInCar { key1: false, key2: true });
+        assert_eq!(keys(0x02), KeysInCar { key1: true, key2: false });
+        assert_eq!(keys(0x00), KeysInCar::default());
+        assert!(keys(0x02).any() && !keys(0x00).any());
+        // Remote start running (bit 7).
+        assert_eq!(keys(0x84), keys(0x04));
+        assert_eq!(decode_keys_in_car(&[0x22, 0x00, 0x00, 0x00]), None);
+    }
+
+    #[test]
+    fn test_ignition_needs_the_key_or_a_remote_start() {
+        assert_eq!(decode_key_on(&[0x40]), Some(true));
+        assert_eq!(decode_key_on(&[0x44]), Some(true));
+        assert_eq!(decode_key_on(&[0x10]), Some(false));
+        assert_eq!(decode_key_on(&[0x14]), Some(false));
+        assert_eq!(decode_key_on(&[0x00]), None);
+        assert_eq!(decode_key_on(&[]), None);
+
+        let lock = [0x17, 0xAD, 0x05, 0xF1, 0xDB, 0xD3, 0xE3, 0x20];
+        assert_eq!(decode_ignition_state(&lock), Some("ON"));
+        assert_eq!(decode_ignition_with_key(&lock, false, false), Some("STANDBY"));
+        assert_eq!(decode_ignition_with_key(&lock, true, false), Some("ON"));
+        assert_eq!(decode_ignition_with_key(&lock, false, true), Some("ON"));
+        assert_eq!(decode_ignition_with_key(&[0x03, 0, 0, 0, 0, 0, 0, 0x00], false, false), Some("OFF"));
+        assert_eq!(decode_ignition_with_key(&[0x03], true, false), None);
+    }
+
+    #[test]
     fn test_ignition_state() {
         assert_eq!(decode_ignition_state(&[0x17]), Some("ON"));
         assert_eq!(decode_ignition_state(&[0x03]), None);

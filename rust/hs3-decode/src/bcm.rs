@@ -2,6 +2,8 @@
 #[derive(Debug, Clone, PartialEq)]
 pub struct BcmStatus {
     pub doors_locked: bool,
+    /// Not motion: bit 6 of the key nibble, so also true standing still with the key on. Kept for
+    /// compatibility; use [`decode_key_on`], and [`crate::decode_vehicle_speed`] for motion.
     pub vehicle_in_motion: bool,
     pub turn_signal: Option<&'static str>, // "OFF" | "LEFT" | "RIGHT" | "HAZARD"
     pub turn_signal_active: bool,
@@ -179,6 +181,45 @@ pub fn decode_remote_start_timer(data: &[u8]) -> Option<u16> {
     if data.len() < 3 { return None; }
     let secs = ((data[1] as u16) << 8) | (data[2] as u16);
     Some(secs)
+}
+
+/// Which keys are inside the car. See [`decode_keys_in_car`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct KeysInCar {
+    pub key1: bool,
+    pub key2: bool,
+}
+
+impl KeysInCar {
+    /// At least one key is inside.
+    pub fn any(&self) -> bool {
+        self.key1 || self.key2
+    }
+}
+
+/// 0x147 B4 bits 2:1: which keys are inside the car, a bit per key (bit 1 = key 1, bit 2 = key 2).
+///
+/// Verified 2027-01-01 on a car with two keys, by carrying out one at a time and then both.
+/// - **Only with the key on** ([`decode_key_on`]). Otherwise it is an old value: parked cars say
+///   "key 2" with nobody there.
+/// - It changes after the driver's door has closed, and can name only one of two keys for 1.5 s:
+///   wait 2 s before acting on a change.
+///
+/// Bit 7 of the same byte is set during a remote start.
+pub fn decode_keys_in_car(data: &[u8]) -> Option<KeysInCar> {
+    let b4 = *data.get(4)?;
+    Some(KeysInCar { key1: b4 & 0x02 != 0, key2: b4 & 0x04 != 0 })
+}
+
+/// 0x1B3 B0 high nibble: the key is on (4) or off (1). `None` for other values, which were never seen.
+///
+/// It stays off during a remote lock, unlock or start, when 0x10E already looks like ignition on.
+pub fn decode_key_on(data: &[u8]) -> Option<bool> {
+    match data.first()? >> 4 {
+        4 => Some(true),
+        1 => Some(false),
+        _ => None,
+    }
 }
 
 /// Exterior lamp mode, `0x147` B5 bits 7:5 (3-bit value).

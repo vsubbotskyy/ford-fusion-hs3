@@ -181,6 +181,9 @@ pub fn decode_coolant_temp(data: &[u8]) -> Option<f32> {
 /// 0x10E Byte 0 + Byte 7 (Vehicle Ignition State)
 /// 0x17 = ON. 0x03 is OFF only when B7=0 (drive inactive).
 /// Mid-drive frames can have B0=0x03 while B7 is still 0x20/0xA0.
+///
+/// The BCM sends the same frames for 4 to 17 s after a remote or key fob lock / unlock, so this
+/// says "ON" then too. [`decode_ignition_with_key`] does not.
 pub fn decode_ignition_state(data: &[u8]) -> Option<&'static str> {
     let b0 = *data.first()?;
     match b0 {
@@ -195,6 +198,13 @@ pub fn decode_ignition_state(data: &[u8]) -> Option<&'static str> {
         }
         _ => Some("STANDBY"),
     }
+}
+
+/// As [`decode_ignition_state`], but "ON" only with the key on (0x1B3, `decode_key_on`) or during a
+/// remote start (0x147, `decode_remote_start_timer` above 0). Without either the car was only woken,
+/// by a remote command for example: "STANDBY".
+pub fn decode_ignition_with_key(data: &[u8], key_on: bool, remote_start: bool) -> Option<&'static str> {
+    decode_ignition_state(data).map(|state| if state == "ON" && !key_on && !remote_start { "STANDBY" } else { state })
 }
 
 /// 0x142 Byte 2: ICE vs EV. 0x64 = EV (ICE stopped), 0x68 = ICE running.
@@ -241,7 +251,8 @@ pub fn decode_motor_coil_temp(data: &[u8]) -> Option<f32> {
     Some(raw as f32 - 40.0)
 }
 
-/// 0x10E Byte 7: 0x00 only while speed is 0 (parked / not in active drive).
+/// 0x10E Byte 7: 0x00 only while speed is 0 (parked / not in active drive). Also true for some
+/// seconds after a remote lock / unlock, see [`decode_ignition_with_key`].
 pub fn decode_drive_active(data: &[u8]) -> Option<bool> {
     if data.len() < 8 {
         return None;
